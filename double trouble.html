@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Захист від зомбі 🧟</title>
+
+<style>
+body {
+    margin: 0;
+    background: #111;
+    color: white;
+    text-align: center;
+    font-family: Arial;
+}
+
+h1 {
+    font-size: 20px;
+}
+
+canvas {
+    background: #222;
+    border: 2px solid #0f0;
+    display: block;
+    margin: 10px auto;
+    touch-action: none;
+}
+
+/* кнопка */
+button {
+    padding: 10px 20px;
+    font-size: 16px;
+    margin: 10px;
+    border: none;
+    border-radius: 10px;
+    background: lime;
+    color: black;
+}
+</style>
+</head>
+
+<body>
+
+<h1>Захист від зомбі</h1>
+<p>Торкнись / клікни — стріляти</p>
+
+<canvas id="game"></canvas>
+<button onclick="resetGame()">🔄 Рестарт</button>
+
+<script>
+const canvas = document.getElementById("game");
+const ctx = canvas.getContext("2d");
+
+// адаптивний розмір
+function resize() {
+    canvas.width = Math.min(window.innerWidth - 20, 600);
+    canvas.height = Math.min(window.innerHeight - 200, 400);
+}
+window.addEventListener("resize", resize);
+resize();
+
+let bullets, zombies, score, gameOver, spawnTimer;
+
+function resetGame() {
+    bullets = [];
+    zombies = [];
+    score = 0;
+    gameOver = false;
+    spawnTimer = 0;
+}
+
+// стрільба (для мобільного і ПК)
+function shoot(x, y) {
+    if (gameOver) return;
+
+    bullets.push({
+        x: canvas.width - 30,
+        y: canvas.height / 2,
+        dx: (x - (canvas.width - 30)) / 10,
+        dy: (y - (canvas.height / 2)) / 10
+    });
+}
+
+// миша
+canvas.addEventListener("click", e => {
+    const rect = canvas.getBoundingClientRect();
+    shoot(e.clientX - rect.left, e.clientY - rect.top);
+});
+
+// touch
+canvas.addEventListener("touchstart", e => {
+    const rect = canvas.getBoundingClientRect();
+    const touch = e.touches[0];
+    shoot(touch.clientX - rect.left, touch.clientY - rect.top);
+});
+
+// клавіатура
+document.addEventListener("keydown", e => {
+    if (e.code === "Space") resetGame();
+});
+
+function spawnZombie() {
+    zombies.push({
+        x: 0,
+        y: Math.random() * (canvas.height - 40),
+        speed: 1 + Math.random() * 2,
+        size: 25 + Math.random() * 15
+    });
+}
+
+function update() {
+    if (gameOver) return;
+
+    spawnTimer++;
+    if (spawnTimer > 50) {
+        spawnZombie();
+        spawnTimer = 0;
+    }
+
+    bullets.forEach(b => {
+        b.x += b.dx;
+        b.y += b.dy;
+    });
+
+    zombies.forEach(z => {
+        z.x += z.speed;
+        if (z.x > canvas.width - 30) {
+            gameOver = true;
+        }
+    });
+
+    // попадання
+    zombies.forEach((z, zi) => {
+        bullets.forEach((b, bi) => {
+            if (
+                b.x < z.x + z.size &&
+                b.x > z.x &&
+                b.y < z.y + z.size &&
+                b.y > z.y
+            ) {
+                zombies.splice(zi, 1);
+                bullets.splice(bi, 1);
+                score++;
+            }
+        });
+    });
+
+    bullets = bullets.filter(b =>
+        b.x >= 0 && b.x <= canvas.width &&
+        b.y >= 0 && b.y <= canvas.height
+    );
+}
+
+function draw() {
+    ctx.fillStyle = "#222";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    // гравець
+    ctx.fillStyle = "cyan";
+    ctx.fillRect(canvas.width - 30, canvas.height / 2 - 15, 30, 30);
+
+    // кулі
+    ctx.fillStyle = "yellow";
+    bullets.forEach(b => {
+        ctx.fillRect(b.x, b.y, 6, 6);
+    });
+
+    // зомбі
+    ctx.fillStyle = "lime";
+    zombies.forEach(z => {
+        ctx.fillRect(z.x, z.y, z.size, z.size);
+    });
+
+    // рахунок
+    ctx.fillStyle = "white";
+    ctx.font = "16px Arial";
+    ctx.fillText("Знищено: " + score, 10, 20);
+
+    if (gameOver) {
+        ctx.fillStyle = "red";
+        ctx.font = "24px Arial";
+        ctx.fillText("ГРА ЗАКІНЧЕНА", canvas.width/2 - 100, canvas.height/2);
+        ctx.font = "16px Arial";
+        ctx.fillText("Натисни кнопку або SPACE", canvas.width/2 - 120, canvas.height/2 + 30);
+    }
+}
+
+function loop() {
+    update();
+    draw();
+    requestAnimationFrame(loop);
+}
+
+resetGame();
+loop();
+</script>
+
+</body>
+</html>
